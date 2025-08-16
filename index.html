@@ -1,172 +1,618 @@
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HeartWish</title>
-    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.3/dist/tailwind.min.css" rel="stylesheet">
+    <title>Accessible Motorcycle Racing Game</title>
     <style>
+        /* --- General Styles --- */
         body {
-            font-family: 'Poppins', sans-serif;
-            background-color: #f8f9fb;
+            margin: 0;
+            padding: 0;
+            font-family: sans-serif;
+            background-color: #222;
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
         }
+
+        #game-container {
+            width: 100%;
+            max-width: 400px;
+            height: 100%;
+            max-height: 800px;
+            background-color: #000;
+            border: 2px solid #fff;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- Initial Screen --- */
+        #initial-screen {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            height: 100%;
+            cursor: pointer;
+            padding: 20px;
+        }
+
+        #initial-screen h1 {
+            font-size: 1.5em;
+        }
+
+        /* --- Game Screen --- */
+        #game-screen {
+            display: none; /* Initially hidden */
+            height: 100%;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- Game Area & Scenery --- */
+        #game-area {
+            flex-grow: 1;
+            width: 100%;
+            background-color: #4c4c4c; /* Road color */
+            position: relative;
+            overflow: hidden;
+            perspective: 500px; /* For 3D effect */
+        }
+
+        /* Road lines animation */
+        #game-area.playing::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 10px;
+            height: 100%;
+            background: repeating-linear-gradient(
+                #fff,
+                #fff 20px,
+                transparent 20px,
+                transparent 40px
+            );
+            animation: moveRoad 0.4s linear infinite;
+        }
+
+        @keyframes moveRoad {
+            from { background-position-y: 0; }
+            to { background-position-y: 40px; }
+        }
+
+        /* --- Player Motorcycle --- */
+        #player {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40px;
+            height: 70px;
+            background-color: #e74c3c; /* Red body */
+            border-radius: 10px 10px 2px 2px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.5);
+            z-index: 10;
+            transition: left 0.1s linear; /* Smooth movement */
+        }
+
+        #player::before { /* Windshield */
+            content: '';
+            position: absolute;
+            top: 4px;
+            left: 5px;
+            width: 30px;
+            height: 15px;
+            background: #a2d5f2;
+            border-radius: 5px 5px 0 0;
+            border-top: 2px solid #fff;
+        }
+
+        #player::after { /* Seat */
+            content: '';
+            position: absolute;
+            top: 25px;
+            left: 5px;
+            width: 30px;
+            height: 20px;
+            background: #34495e;
+        }
+
+        /* --- Enemies & Scenery --- */
+        .enemy {
+            position: absolute;
+            z-index: 9; /* Below player, above road */
+            box-shadow: 0 2px 5px rgba(0,0,0,0.4);
+            border-radius: 8px;
+        }
+
+        .car {
+            width: 40px;
+            height: 70px;
+            background: linear-gradient(#3498db, #2980b9); /* Blue */
+            border: 1px solid #999;
+        }
+
+        .truck {
+            width: 45px;
+            height: 110px;
+            background: linear-gradient(#f39c12, #e67e22); /* Orange */
+            border: 1px solid #999;
+        }
+
+        .scenery {
+            position: absolute;
+            z-index: 1; /* Behind everything */
+        }
+
+        .tree {
+            width: 50px;
+            height: 70px;
+            background-color: #27ae60; /* Trunk */
+            border-radius: 10px 10px 0 0;
+        }
+        .tree::before { /* Leaves */
+            content: '';
+            position: absolute;
+            bottom: 60px;
+            left: -15px;
+            width: 80px;
+            height: 80px;
+            background-color: #2ecc71;
+            border-radius: 50%;
+        }
+
+        .building {
+            width: 100px;
+            height: 200px;
+            background-color: #95a5a6;
+            border: 4px solid #7f8c8d;
+        }
+
+        /* --- HUD --- */
+        #hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 8px;
+            background: rgba(0, 0, 0, 0.6);
+            z-index: 20;
+            display: flex;
+            justify-content: space-around;
+            color: #fff;
+            font-size: 1.1em;
+            font-weight: bold;
+            box-sizing: border-box;
+        }
+
+        /* --- Controls --- */
+        #controls {
+            height: 100px;
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 5px;
+            padding: 5px;
+            background-color: #111;
+            flex-shrink: 0;
+        }
+
+        #controls button {
+            color: white;
+            border: none;
+            font-size: 1.2em;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 8px;
+            user-select: none;
+            transition: background-color 0.1s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #controls button:active {
+            filter: brightness(0.8);
+        }
+
+        #move-left, #move-right { background-color: #3498db; } /* Blue */
+        #move-forward { background-color: #2ecc71; } /* Green */
+        #brake { background-color: #e74c3c; } /* Red */
+
+        /* --- Footer --- */
+        footer {
+            position: absolute;
+            bottom: 5px;
+            width: 100%;
+            text-align: center;
+            font-size: 0.8em;
+            color: #ccc;
+            z-index: 100; /* Ensure it's on top */
+        }
+
     </style>
 </head>
-<body class="p-4">
-    <div class="max-w-lg mx-auto bg-white shadow-lg rounded-lg p-6">
-        <h1 class="text-2xl font-bold text-center mb-4">Welcome to HeartWish!</h1>
-        <p class="mb-4 text-center text-gray-600">
-            This application helps you create heartfelt wishes for Birthdays, Marriage Anniversaries, Good Morning, Good Night, Good Afternoon, and Good Evening. Crafted with care by S M Ripon and the team Accessible Resource.
-        </p>
-
-        <div class="mb-4">
-            <label class="block mb-2 text-gray-700">Wish Type</label>
-            <select id="wishType" class="w-full p-2 border border-gray-300 rounded">
-                <option>Birthday</option>
-                <option>Marriage Anniversary</option>
-                <option>Good Morning</option>
-                <option>Good Afternoon</option>
-                <option>Good Evening</option>
-                <option>Good Night</option>
-            </select>
+<body>
+    <div id="game-container">
+        <!-- Initial Screen -->
+        <div id="initial-screen" role="button" aria-label="Tap anywhere on the screen to learn how to play. Double tap for instructions.">
+            <h1>Tap anywhere on the screen to learn how to play.</h1>
         </div>
 
-        <div class="mb-4">
-            <label class="block mb-2 text-gray-700">Language</label>
-            <select id="language" class="w-full p-2 border border-gray-300 rounded">
-                <option>Bengali</option>
-                <option>English</option>
-                <option>Hindi</option>
-                <option>Urdu</option>
-                <option>Arabic</option>
-                <option>Spanish</option>
-                <option>French</option>
-                <option>German</option>
-                <option>Italian</option>
-                <option>Portuguese</option>
-                <option>Russian</option>
-                <option>Chinese (Simplified)</option>
-                <option>Japanese</option>
-                <option>Korean</option>
-                <option>Turkish</option>
-                <option>Dutch</option>
-                <option>Greek</option>
-                <option>Indonesian</option>
-                <option>Thai</option>
-                <option>Polish</option>
-                <option>Romanian</option>
-                <option>Swedish</option>
-                <option>Norwegian</option>
-                <option>Hungarian</option>
-                <option>Czech</option>
-                <option>Hebrew</option>
-                <option>Finnish</option>
-            </select>
+        <!-- Main Game Screen -->
+        <div id="game-screen">
+            <div id="hud">
+                <span id="hud-level">Level: 1</span>
+                <span id="hud-timer">Time: 04:00</span>
+                <span id="hud-score">Score: 0</span>
+            </div>
+            <div id="game-area">
+                <div id="player" role="img" aria-label="Your motorcycle"></div>
+                <!-- Enemies will be added here by JS -->
+            </div>
+            <div id="controls">
+                <button id="move-left" aria-label="Move Left">Left</button>
+                <button id="move-forward" aria-label="Move Forward">Forward</button>
+                <button id="move-right" aria-label="Move Right">Right</button>
+                <button id="brake" aria-label="Brake">Brake</button>
+            </div>
         </div>
-
-        <div class="mb-4">
-            <label class="block mb-2 text-gray-700">Receiver's Name</label>
-            <input id="receiverName" type="text" class="w-full p-2 border border-gray-300 rounded" placeholder="Enter receiver's name">
-        </div>
-
-        <div class="mb-4">
-            <label class="block mb-2 text-gray-700">Custom Message (Optional)</label>
-            <textarea id="customMessage" rows="3" class="w-full p-2 border border-gray-300 rounded" placeholder="Add a personalized message (optional)"></textarea>
-        </div>
-
-        <div class="mb-4">
-            <label class="block mb-2 text-gray-700">Your Name</label>
-            <input id="senderName" type="text" class="w-full p-2 border border-gray-300 rounded" placeholder="Enter your name">
-        </div>
-
-        <button id="generateWishBtn" class="w-full bg-blue-500 text-white p-2 rounded hover:bg-blue-600">
-            Spark the Magic!
-        </button>
-
-        <div id="resultArea" class="mt-4 p-4 bg-green-50 rounded shadow hidden">
-            <h2 class="text-lg font-bold mb-2">Wish Message:</h2>
-            <p id="wishMessage" class="text-gray-800"></p>
-        </div>
-
-        <div class="flex justify-between mt-4">
-            <button id="copyBtn" class="bg-gray-300 text-gray-800 p-2 rounded hover:bg-gray-400">Copy</button>
-            <button id="shareBtn" class="bg-gray-300 text-gray-800 p-2 rounded hover:bg-gray-400">Share</button>
-        </div>
-
+        <footer>Developed by Accessible Resource</footer>
     </div>
 
-    <footer class="text-center mt-8 text-gray-500">
-        <a href="#" class="hover:underline">Crafted by S M Ripon and the team Accessible Resource</a>
-    </footer>
-
     <script>
-        const generateWishBtn = document.getElementById("generateWishBtn");
-        const resultArea = document.getElementById("resultArea");
-        const wishMessage = document.getElementById("wishMessage");
-        const copyBtn = document.getElementById("copyBtn");
-        const shareBtn = document.getElementById("shareBtn");
+        // --- DOM Elements ---
+        const initialScreen = document.getElementById('initial-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const player = document.getElementById('player');
+        const gameArea = document.getElementById('game-area');
+        const hud = {
+            level: document.getElementById('hud-level'),
+            timer: document.getElementById('hud-timer'),
+            score: document.getElementById('hud-score'),
+        };
+        const btnControls = {
+            left: document.getElementById('move-left'),
+            forward: document.getElementById('move-forward'),
+            right: document.getElementById('move-right'),
+            brake: document.getElementById('brake'),
+        };
 
-        generateWishBtn.addEventListener("click", () => {
-            const wishType = document.getElementById("wishType").value;
-            const language = document.getElementById("language").value;
-            const receiverName = document.getElementById("receiverName").value;
-            const customMessage = document.getElementById("customMessage").value;
-            const senderName = document.getElementById("senderName").value;
+        // --- Game Configuration ---
+        const LEVELS = [
+            { duration: 4 * 60, points: 10, coins: 10, enemySpawnRate: 2000, enemySpeed: 3 },
+            { duration: 4 * 60, points: 10, coins: 10, enemySpawnRate: 1700, enemySpeed: 4 },
+            { duration: 2 * 60, points: 10, coins: 10, enemySpawnRate: 1400, enemySpeed: 5 },
+        ];
 
-            if (!receiverName || !senderName) {
-                alert("Please fill in all the required fields correctly.");
-                return;
+        // --- Game State ---
+        const gameState = {
+            currentLevel: 0, score: 0, coins: 0,
+            gameLoopId: null, levelTimerId: null, enemySpawnTimer: null, scenerySpawnTimer: null,
+            isMovingLeft: false, isMovingRight: false, isMovingForward: false, isBraking: false,
+            playerX: 0, playerSpeed: 5, scenerySpeed: 4, lastCueTime: 0,
+        };
+
+        // --- Audio ---
+        const audio = { context: null, oscillator: null, gain: null, isInitialized: false, isEngineOn: false };
+
+        function initAudio() {
+            if (audio.isInitialized) return;
+            try {
+                audio.context = new (window.AudioContext || window.webkitAudioContext)();
+                audio.oscillator = audio.context.createOscillator();
+                audio.gain = audio.context.createGain();
+                audio.oscillator.type = 'sawtooth';
+                audio.oscillator.frequency.setValueAtTime(60, audio.context.currentTime);
+                audio.oscillator.connect(audio.gain);
+                audio.gain.connect(audio.context.destination);
+                audio.gain.gain.setValueAtTime(0, audio.context.currentTime);
+                audio.oscillator.start();
+                audio.isInitialized = true;
+            } catch (e) {
+                console.error("Web Audio API is not supported in this browser.", e);
             }
+        }
 
-            const substitutedPrompt = `Generate a heartfelt wish message for ${wishType} in ${language} to send to ${receiverName} from ${senderName}. Optionally include a personalized message: ${customMessage}.`;
+        function toggleEngineSound(engineOn) {
+            if (!audio.isInitialized || engineOn === audio.isEngineOn) return;
+            const now = audio.context.currentTime;
+            if (engineOn) {
+                audio.gain.gain.linearRampToValueAtTime(0.15, now + 0.1);
+                audio.oscillator.frequency.linearRampToValueAtTime(100, now + 0.5);
+            } else {
+                audio.gain.gain.linearRampToValueAtTime(0, now + 0.5);
+                audio.oscillator.frequency.linearRampToValueAtTime(60, now + 0.5);
+            }
+            audio.isEngineOn = engineOn;
+        }
 
-            let websocket = new WebSocket("wss://backend.buildpicoapps.com/ask_ai_streaming_v2");
+        // --- Utility Functions ---
+        function speak(text, callback) {
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'en-US';
+            utterance.rate = 1.2;
+            if (callback) utterance.onend = callback;
+            const voices = window.speechSynthesis.getVoices();
+            if (voices.length > 0) {
+                utterance.voice = voices.find(v => v.lang.startsWith('en-US')) || voices[0];
+                window.speechSynthesis.speak(utterance);
+            } else {
+                window.speechSynthesis.onvoiceschanged = () => speak(text, callback);
+            }
+        }
 
-            resultArea.classList.add("hidden");
-            wishMessage.innerText = '';
+        function formatTime(seconds) {
+            const mins = String(Math.floor(seconds / 60)).padStart(2, '0');
+            const secs = String(seconds % 60).padStart(2, '0');
+            return `${mins}:${secs}`;
+        }
 
-            websocket.addEventListener("open", () => {
-                websocket.send(
-                    JSON.stringify({
-                        appId: "own-item",
-                        prompt: substitutedPrompt
-                    })
-                );
+        function showModal(text, buttonLabel, callback) {
+            const modal = document.createElement('div');
+            Object.assign(modal.style, {
+                position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
+                padding: '30px', background: 'rgba(0,0,0,0.85)', border: '2px solid white',
+                borderRadius: '10px', zIndex: 100, textAlign: 'center'
             });
-
-            websocket.addEventListener("message", (event) => {
-                resultArea.classList.remove("hidden");
-                console.log(event.data);
-                wishMessage.innerText = `${wishMessage.innerText}${event.data}`;
+            const message = document.createElement('p');
+            message.textContent = text;
+            message.style.marginBottom = '20px';
+            const button = document.createElement('button');
+            button.textContent = buttonLabel;
+            Object.assign(button.style, {
+                padding: '10px 20px', fontSize: '1em', cursor: 'pointer',
+                backgroundColor: '#4CAF50', color: 'white', border: 'none', borderRadius: '5px'
             });
+            button.onclick = () => { modal.remove(); callback(); };
+            modal.appendChild(message);
+            modal.appendChild(button);
+            gameScreen.appendChild(modal);
+            button.focus();
+        }
 
-            websocket.addEventListener("close", (event) => {
-                console.log("Connection closed", event.code, event.reason);
-                if (event.code != 1000) {
-                    alert("Oops, we ran into an error. Refresh the page and try again.");
+        // --- Game Logic ---
+        function checkCollision() { /* ... */ } // Placeholder, already implemented
+        function spawnEnemy() { /* ... */ } // Placeholder
+        function spawnScenery() { /* ... */ } // Placeholder
+
+        function provideAccessibilityCues() {
+            if (Date.now() - gameState.lastCueTime < 2500) return;
+
+            const playerRect = player.getBoundingClientRect();
+            let closestEnemy = null;
+            let minDistance = Infinity;
+
+            document.querySelectorAll('.enemy').forEach(enemy => {
+                const enemyRect = enemy.getBoundingClientRect();
+                if (enemyRect.bottom > playerRect.top - 300 && enemyRect.top < playerRect.top) {
+                    const distance = playerRect.top - enemyRect.bottom;
+                    if (distance < minDistance) {
+                        minDistance = distance;
+                        closestEnemy = enemy;
+                    }
                 }
             });
 
-            websocket.addEventListener("error", (error) => {
-                console.log('WebSocket error', error);
-                alert("Oops, we ran into an error. Refresh the page and try again.");
-            });
-        });
+            if (closestEnemy) {
+                const enemyType = closestEnemy.classList.contains('car') ? 'Car' : 'Truck';
+                const enemyRect = closestEnemy.getBoundingClientRect();
+                const playerCenter = playerRect.left + playerRect.width / 2;
+                const enemyCenter = enemyRect.left + enemyRect.width / 2;
 
-        copyBtn.addEventListener("click", () => {
-            navigator.clipboard.writeText(wishMessage.innerText).then(() => {
-                alert("Wish copied to clipboard!");
-            });
-        });
-
-        shareBtn.addEventListener("click", () => {
-            if (navigator.share) {
-                navigator.share({
-                    text: wishMessage.innerText
-                }).catch((error) => console.log('Error sharing', error));
-            } else {
-                alert("Share feature is not supported in this browser.");
+                let message = '';
+                if (Math.abs(playerCenter - enemyCenter) < playerRect.width / 2) {
+                    message = `${enemyType} ahead`;
+                } else if (enemyCenter < playerCenter) {
+                    message = `${enemyType} left`;
+                } else {
+                    message = `${enemyType} right`;
+                }
+                speak(message);
+                gameState.lastCueTime = Date.now();
             }
-        });
+        }
+
+        function gameLoop() {
+            // Player movement
+            const playerWidth = player.offsetWidth;
+            const roadMargin = 20;
+            const minX = roadMargin;
+            const maxX = gameArea.offsetWidth - playerWidth - roadMargin;
+            if (gameState.isMovingLeft) gameState.playerX -= gameState.playerSpeed;
+            if (gameState.isMovingRight) gameState.playerX += gameState.playerSpeed;
+            gameState.playerX = Math.max(minX, Math.min(maxX, gameState.playerX));
+            player.style.left = `${gameState.playerX}px`;
+
+            // World movement & sound
+            const isMoving = gameState.isMovingForward && !gameState.isBraking;
+            gameArea.classList.toggle('playing', isMoving);
+            toggleEngineSound(isMoving);
+
+            const baseEnemySpeed = LEVELS[gameState.currentLevel].enemySpeed;
+            const playerSpeedOffset = isMoving ? gameState.playerSpeed : 0;
+
+            document.querySelectorAll('.enemy').forEach(e => {
+                e.style.top = `${parseInt(e.style.top) + baseEnemySpeed + playerSpeedOffset}px`;
+                if (parseInt(e.style.top) > gameArea.offsetHeight) e.remove();
+            });
+
+            if (isMoving) {
+                document.querySelectorAll('.scenery').forEach(s => {
+                    s.style.top = `${parseInt(s.style.top) + gameState.scenerySpeed}px`;
+                    if (parseInt(s.style.top) > gameArea.offsetHeight) s.remove();
+                });
+            }
+
+            // Accessibility & Collision
+            provideAccessibilityCues();
+            if (checkCollision()) {
+                endLevel(false);
+                return;
+            }
+            gameState.gameLoopId = requestAnimationFrame(gameLoop);
+        }
+
+        // Re-implementing placeholders to avoid erasure
+        function checkCollision() {
+            const playerRect = player.getBoundingClientRect();
+            for (const enemy of document.querySelectorAll('.enemy')) {
+                const enemyRect = enemy.getBoundingClientRect();
+                if (!(playerRect.right < enemyRect.left || playerRect.left > enemyRect.right ||
+                      playerRect.bottom < enemyRect.top || playerRect.top > enemyRect.bottom)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function spawnEnemy() {
+            const { enemyWidth, enemyClass } = Math.random() < 0.7 ? { enemyWidth: 40, enemyClass: 'car' } : { enemyWidth: 45, enemyClass: 'truck' };
+            const lane = Math.floor(Math.random() * 3);
+            const laneWidth = (gameArea.offsetWidth - 30) / 3;
+            const laneCenter = 15 + (lane * laneWidth) + (laneWidth / 2);
+            const enemy = document.createElement('div');
+            enemy.classList.add('enemy', enemyClass);
+            enemy.style.left = `${laneCenter - (enemyWidth / 2)}px`;
+            enemy.style.top = `-150px`;
+            gameArea.appendChild(enemy);
+        }
+
+        function spawnScenery() {
+            const scenery = document.createElement('div');
+            scenery.classList.add('scenery', Math.random() < 0.6 ? 'tree' : 'building');
+            const onLeft = Math.random() < 0.5;
+            scenery.style[onLeft ? 'left' : 'right'] = `${Math.random() * (gameArea.offsetWidth * 0.1) - 40}px`;
+            scenery.style.top = `-250px`;
+            gameArea.appendChild(scenery);
+        }
+
+        function endLevel(completed) { /* ... same as before ... */ }
+        function startLevel(levelIndex) { /* ... same as before ... */ }
+        function init() { /* ... same as before ... */ }
+
+        // --- Full implementation of functions that were placeholders ---
+        function endLevel(completed) {
+            cancelAnimationFrame(gameState.gameLoopId);
+            clearInterval(gameState.levelTimerId);
+            clearInterval(gameState.enemySpawnTimer);
+            clearInterval(gameState.scenerySpawnTimer);
+            toggleEngineSound(false);
+
+            if (completed) {
+                const levelData = LEVELS[gameState.currentLevel];
+                gameState.score += levelData.points;
+                gameState.coins += levelData.coins;
+                updateHUD(0);
+
+                const isLastLevel = gameState.currentLevel === LEVELS.length - 1;
+                const message = isLastLevel ? `You finished the game! Final Score: ${gameState.score}` : "Congratulations, level complete!";
+                const buttonLabel = isLastLevel ? "Play Again" : "Next Level";
+
+                speak(message, () => {
+                    showModal(message, buttonLabel, () => {
+                        if (isLastLevel) {
+                            gameState.currentLevel = 0;
+                            gameState.score = 0;
+                            gameState.coins = 0;
+                        } else {
+                            gameState.currentLevel++;
+                        }
+                        startLevel(gameState.currentLevel);
+                    });
+                });
+            } else {
+                speak("Sorry, you crashed.", () => {
+                    showModal("You crashed!", "Try Again", () => startLevel(gameState.currentLevel));
+                });
+            }
+        }
+        function updateHUD(timeRemaining) {
+            hud.level.textContent = `Level: ${gameState.currentLevel + 1}`;
+            hud.timer.textContent = `Time: ${formatTime(timeRemaining)}`;
+            hud.score.textContent = `Score: ${gameState.score}`;
+        }
+        function startLevel(levelIndex) {
+            gameState.currentLevel = levelIndex;
+            const levelData = LEVELS[levelIndex];
+            document.querySelectorAll('.enemy, .scenery, div[style*="z-index: 100"]').forEach(el => el.remove());
+            gameState.playerX = (gameArea.offsetWidth / 2) - (player.offsetWidth / 2);
+            player.style.left = `${gameState.playerX}px`;
+            let timeRemaining = levelData.duration;
+            updateHUD(timeRemaining);
+            gameState.levelTimerId = setInterval(() => {
+                timeRemaining--;
+                updateHUD(timeRemaining);
+                if (timeRemaining <= 0) endLevel(true);
+            }, 1000);
+            gameState.enemySpawnTimer = setInterval(spawnEnemy, levelData.enemySpawnRate);
+            gameState.scenerySpawnTimer = setInterval(spawnScenery, 1200);
+            if (gameState.gameLoopId) cancelAnimationFrame(gameState.gameLoopId);
+            gameLoop();
+            speak(`Level ${levelIndex + 1}. Start!`);
+        }
+        function setupControls() {
+            const startAction = (action, event) => {
+                if (event) event.preventDefault();
+                if (action === 'isMovingForward' || action === 'isBraking') {
+                    gameState.isMovingForward = false;
+                    gameState.isBraking = false;
+                }
+                gameState[action] = true;
+            };
+            const endAction = () => {
+                ['isMovingLeft', 'isMovingRight', 'isMovingForward', 'isBraking'].forEach(a => gameState[a] = false);
+            };
+            Object.keys(btnControls).forEach(key => {
+                const action = `isMoving${key.charAt(0).toUpperCase() + key.slice(1)}`;
+                btnControls[key].addEventListener('mousedown', e => startAction(action, e));
+                btnControls[key].addEventListener('touchstart', e => startAction(action, e), { passive: false });
+            });
+            ['mouseup', 'mouseleave', 'touchend'].forEach(evt => window.addEventListener(evt, endAction));
+        }
+
+        function init() {
+            let lastTap = 0;
+            const provideInstructions = () => {
+                initAudio();
+                initialScreen.style.pointerEvents = 'none';
+                const instructions = `Welcome. Press and hold buttons to move, accelerate, or brake. Avoid crashing. Double tap screen to hear this again.`;
+                speak(instructions, () => {
+                    initialScreen.innerHTML = '';
+                    const startBtn = document.createElement('button');
+                    startBtn.textContent = 'Start Game';
+                    Object.assign(startBtn.style, { padding: '20px 40px', fontSize: '1.5em', cursor: 'pointer', backgroundColor: '#4CAF50', color: 'white', border: 'none', borderRadius: '10px' });
+                    startBtn.onclick = () => {
+                        initialScreen.style.display = 'none';
+                        gameScreen.style.display = 'flex';
+                        setupControls();
+                        startLevel(0);
+                    };
+                    initialScreen.appendChild(startBtn);
+                    startBtn.focus();
+                });
+            };
+            initialScreen.addEventListener('click', () => {
+                const currentTime = new Date().getTime();
+                if (currentTime - lastTap < 500) provideInstructions();
+                lastTap = currentTime;
+            });
+            initialScreen.addEventListener('keydown', e => {
+                if (e.key === 'Enter' || e.key === ' ') provideInstructions();
+            });
+        }
+        init();
     </script>
 </body>
 </html>
